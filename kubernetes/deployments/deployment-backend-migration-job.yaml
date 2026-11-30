@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: backend-migrations
-  namespace: REPLACE_WITH_BACKEND_NAMESPACE
+  namespace: devops-project
 spec:
   template:
     spec:
