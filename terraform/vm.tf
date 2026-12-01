@@ -140,6 +140,45 @@ user_data = <<-EOF
   }
 }
 
+resource "aws_instance" "database" {
+  ami           = "ami-05253e540604dbbae"
+  instance_type = "t3.small"
+  subnet_id = aws_subnet.Public-Subnet.id
+  key_name = aws_key_pair.k8s_key.key_name
+  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
+  associate_public_ip_address = true
+  depends_on = [aws_instance.k8s_master]
+
+  root_block_device {
+    volume_size = 15
+    volume_type = "gp3"
+  }
+
+user_data = <<-EOF
+    #!/bin/bash
+    set -e
+    hostnamectl set-hostname database
+
+    # Add 1GB swap for Python container image pulls
+    fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+    # Wait until K3s Master API (port 6443) is ready
+    until curl -k -s https://${aws_instance.k8s_master.private_ip}:6443/ping >/dev/null 2>&1; do
+      sleep 5
+    done
+
+    # Install K3s Agent (Worker) and auto-join Master
+    curl -sfL https://get.k3s.io | K3S_URL="https://${aws_instance.k8s_master.private_ip}:6443" \
+      K3S_TOKEN="${random_password.k8s_token.result}" sh -s - agent \
+      --node-name database
+  EOF
+  
+  tags = {
+    Name = "database"
+  }
+}
+
 resource "aws_instance" "admin" {
   ami           = "ami-05253e540604dbbae"
   instance_type = "t3.small"
