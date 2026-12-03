@@ -20,9 +20,8 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 - CI/CD pipeline for service updates (GitHub Actions)
 - Docker containers for services
 - Kubernetes deployment for scalability
-- Prometheus dashboards and alerts for system metrics
+- Prometheus dashboards using grafana and alerts for system metrics
 - Terraform scripts for AWS infrastructure
-- Ansible scripts for server setup and configuration (maybe)
 - Git repository for code and deployment scripts
 
 ### Team
@@ -44,7 +43,7 @@ _To be decided. This section will describe the problem we are solving and the so
 - **Version control**: Git, GitHub
 - **CI/CD**: GitHub Actions
 - **Containers**: Docker, Kubernetes
-- **IaC and configuration**: Terraform, Ansible(maybe)
+- **IaC and configuration**: Terraform
 - **Cloud**: AWS
 - **Monitoring**: Prometheus, Grafana
 
@@ -53,15 +52,19 @@ _To be decided. This section will describe the problem we are solving and the so
 ```bash
 .
 ├── backend
-│   └── dockerfile
-├── database
-│   └── dockerfile
+│   ├── app/
+│   └── Dockerfile
 ├── frontend
-│   └── dockerfile
+│   ├── static/
+│   ├── Dockerfile
+│   ├── index.html
+│   └── nginx.conf
 ├── kubernetes
-│   ├── deployment.yaml
-│   ├── namespace.yaml
-│   └── service.yaml
+│   ├── deployments/
+│   ├── namespace/
+│   ├── secrets/
+│   ├── services/
+│   └── storage/
 ├── monitoring
 │   └── dockerfile
 ├── terraform
