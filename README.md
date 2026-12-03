@@ -28,15 +28,23 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 
 | Name | Role | GitHub |
 |:------:|:------:|:--------:|
-| Ibrahim Ahmed | TBD | [@ibr4hemo](https://github.com/Ibr4hemo) |
-| youssef elageal | TBD | [@youssefos4ma](https://github.com/youssefos4ma) |
-| Ahmed Bahaa Mazen | TBD | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
-| Ahmed ELwakeel | TBD | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
-| Mohamed Tamer | TBD | [@Mohamed393652](https://github.com/Mohamed393652) |
+| Ibrahim Ahmed | CI/CD pipelins | [@ibr4hemo](https://github.com/Ibr4hemo) |
+| youssef elageal | Monitoring | [@youssefos4ma](https://github.com/youssefos4ma) |
+| Ahmed Bahaa Mazen | AWS and Terraform | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
+| Ahmed ELwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
+| Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
 
 ### Project Overview
 
-_To be decided. This section will describe the problem we are solving and the solution._
+This project delivers a fully automated DevOps and cloud-native pipeline for an Intelligent Traffic Management Dashboard that helps cities monitor traffic congestion, track peak hours, and respond to live traffic alerts. The team owns the entire engineering layer beneath the application — cloud infrastructure provisioning, containerization, CI/CD automation, Kubernetes orchestration, and observability — demonstrating end-to-end modern DevOps practices.
+
+The system is built as a multi-service architecture designed for real-time telemetry ingestion and visualization:
+
+- **Backend & Data Collector**: Python REST API and traffic ingestion service (with Alembic migrations) that processes simulated IoT sensor feeds and CSV traffic logs
+- **Frontend**: Interactive web dashboard displaying live congestion levels, peak traffic patterns, and real-time alerts
+- **Database**: PostgreSQL 16 for persistent storage of traffic events and telemetry metrics
+
+Everything lives in this monorepo: application source code, Dockerfiles, Terraform AWS infrastructure modules, Kubernetes manifests (targeting k3s), monitoring configurations, and GitHub Actions CI/CD workflows.
 
 ### Tech Stack
 
