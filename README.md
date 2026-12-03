@@ -2,8 +2,8 @@
 [![CI](https://github.com/Ibr4hemo/Back-Office-GP/actions/workflows/CI.yaml/badge.svg)](https://github.com/Ibr4hemo/Back-Office-GP/actions/workflows/CI.yaml)
 > Project for Digital Egypt Pioneers Initiative (DEPI)
 
-* Instructor: Eng. Mohamed Rahim
-* Group: GIZ5_SWD1_S1
+* **Instructor**: Eng. Mohamed Rahim
+* **Group**: GIZ5_SWD1_S1
 
 ## Problem Addressed:
 
