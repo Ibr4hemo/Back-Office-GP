@@ -3,8 +3,12 @@ kind: Deployment
 metadata:
   name: postgres
   namespace: devops-project
+  labels:
+    app: postgres
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: postgres
@@ -15,10 +19,18 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: k8s-worker
+      securityContext:
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
       containers:
         - name: postgres
-          image: ahmedelwakeel8/traffic-database:1.0
+          image: postgres:18
           imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -c
+            - ulimit -n 65536 && exec docker-entrypoint.sh postgres
           ports:
             - containerPort: 5432
           env:
@@ -37,9 +49,24 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: POSTGRES_PASSWORD
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - pg_isready -h 127.0.0.1 -p 5432 -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 768Mi
           volumeMounts:
             - name: postgres-storage
-              mountPath: /var/lib/postgresql/data
+              mountPath: /var/lib/postgresql
       volumes:
         - name: postgres-storage
           persistentVolumeClaim:
