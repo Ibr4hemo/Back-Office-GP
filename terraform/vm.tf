@@ -85,19 +85,19 @@ resource "random_password" "k8s_token" {
 }
 
 resource "aws_instance" "k8s_master" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Private-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
+  ami                    = "ami-05b026c6eac63e77b"
+  instance_type          = "t3.small"
+  subnet_id              = aws_subnet.Private-Subnet.id
+  key_name               = aws_key_pair.k8s_key.key_name
   vpc_security_group_ids = [aws_security_group.k8s_sg.id]
-  depends_on = [aws_instance.nat_instance]
+  depends_on             = [aws_instance.nat_instance]
 
   root_block_device {
     volume_size = 15
     volume_type = "gp3"
   }
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname k8s-master
@@ -111,12 +111,12 @@ user_data = <<-EOF
       --write-kubeconfig-mode 644 \
       --node-name k8s-master
 
-    # Allow ubuntu user to run kubectl without sudo
-    mkdir -p /home/ubuntu/.kube
-    cp /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
-    chown -R ubuntu:ubuntu /home/ubuntu/.kube
+    # Allow ec2-user to run kubectl without sudo
+    mkdir -p /home/ec2-user/.kube
+    cp /etc/rancher/k3s/k3s.yaml /home/ec2-user/.kube/config
+    chown -R ec2-user:ec2-user /home/ec2-user/.kube
 
-    kubectl taint nodes k3s-master CriticalAddonsOnly=true:NoSchedule
+    kubectl taint nodes k8s-master CriticalAddonsOnly=true:NoSchedule
     curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
   EOF
 
@@ -126,20 +126,20 @@ user_data = <<-EOF
 }
 
 resource "aws_instance" "k8s_worker" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Public-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
-  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
+  ami                         = "ami-05b026c6eac63e77b"
+  instance_type               = "t3.small"
+  subnet_id                   = aws_subnet.Public-Subnet.id
+  key_name                    = aws_key_pair.k8s_key.key_name
+  vpc_security_group_ids      = [aws_security_group.k8s_sg.id]
   associate_public_ip_address = true
-  depends_on = [aws_instance.k8s_master]
+  depends_on                  = [aws_instance.k8s_master]
 
   root_block_device {
     volume_size = 15
     volume_type = "gp3"
   }
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname k8s-worker
@@ -164,54 +164,15 @@ user_data = <<-EOF
   }
 }
 
-resource "aws_instance" "database" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Public-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
-  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
-  associate_public_ip_address = true
-  depends_on = [aws_instance.k8s_master]
-
-  root_block_device {
-    volume_size = 15
-    volume_type = "gp3"
-  }
-
-user_data = <<-EOF
-    #!/bin/bash
-    set -e
-    hostnamectl set-hostname database
-
-    # Add 1GB swap for Python container image pulls
-    fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-    echo '/swapfile none swap sw 0 0' >> /etc/fstab
-
-    # Wait until K3s Master API (port 6443) is ready
-    until curl -k -s https://${aws_instance.k8s_master.private_ip}:6443/ping >/dev/null 2>&1; do
-      sleep 5
-    done
-
-    # Install K3s Agent (Worker) and auto-join Master
-    curl -sfL https://get.k3s.io | K3S_URL="https://${aws_instance.k8s_master.private_ip}:6443" \
-      K3S_TOKEN="${random_password.k8s_token.result}" sh -s - agent \
-      --node-name database
-  EOF
-  
-  tags = {
-    Name = "database"
-  }
-}
-
 resource "aws_instance" "admin" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Public-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
-  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
+  ami                         = "ami-05b026c6eac63e77b"
+  instance_type               = "t3.small"
+  subnet_id                   = aws_subnet.Public-Subnet.id
+  key_name                    = aws_key_pair.k8s_key.key_name
+  vpc_security_group_ids      = [aws_security_group.k8s_sg.id]
   associate_public_ip_address = true
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname admin
