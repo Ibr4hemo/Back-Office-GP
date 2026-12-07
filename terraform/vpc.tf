@@ -57,22 +57,34 @@ resource "aws_security_group" "nat_sg" {
 }
 
 resource "aws_instance" "nat_instance" {
-  ami                    = "ami-05253e540604dbbae"
-  instance_type          = "t3.micro" 
+  ami                    = "ami-05b026c6eac63e77b" 
+  instance_type          = "t3.micro"
   subnet_id              = aws_subnet.Public-Subnet.id
+  key_name               = aws_key_pair.k8s_key.key_name
   vpc_security_group_ids = [aws_security_group.nat_sg.id]
   source_dest_check      = false
 
   user_data = <<-EOF
     #!/bin/bash
-    sysctl -w net.ipv4.ip_forward=1
-    echo "net.ipv4.ip_forward=1" >> /etc/sysctl.conf
+    set -e
+
+    # Enable IPv4 forwarding persistently on Amazon Linux 2023
+    echo "net.ipv4.ip_forward = 1" > /etc/sysctl.d/99-ip-forward.conf
+    sysctl --system
+
+    # Install and enable iptables-services for NAT masquerading
+    dnf install -y iptables-services
+    systemctl enable --now iptables
+
     IFACE=$(ip route | grep default | awk '{print $5}')
-    iptables -t nat -A POSTROUTING -o $IFACE -j MASQUERADE
-    apt-get update -y && DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
+    iptables -t nat -A POSTROUTING -o "$IFACE" -j MASQUERADE
+    iptables -F FORWARD
+    service iptables save
   EOF
 
-  tags = { Name = "traffic-nat-instance" }
+  tags = {
+    Name = "traffic-nat-instance"
+  }
 }
 
 resource "aws_route_table" "Public-Routes" {
