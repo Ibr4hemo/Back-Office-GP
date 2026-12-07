@@ -1,6 +1,6 @@
 resource "aws_security_group" "k8s_sg" {
-  name        = "traffic-k8s-ec2-sg"
-  vpc_id      = aws_vpc.Traffic-managment-system.id
+  name          = "traffic-k8s-ec2-sg"
+  vpc_id        = aws_vpc.Traffic-managment-system.id
 
   ingress {
     description = "Frontend NodePort 30080"
@@ -11,7 +11,7 @@ resource "aws_security_group" "k8s_sg" {
   }
   
   ingress {
-    description = "Monitoring NodePort 30080"
+    description = "Monitoring NodePort 30300"
     from_port   = 30300
     to_port     = 30300
     protocol    = "tcp"
@@ -117,7 +117,9 @@ resource "aws_instance" "k8s_master" {
     chown -R ec2-user:ec2-user /home/ec2-user/.kube
 
     kubectl taint nodes k8s-master CriticalAddonsOnly=true:NoSchedule
-    curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+    # Install helm
+    sudo dnf install -y git 
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
   EOF
 
   tags = {
@@ -176,6 +178,8 @@ resource "aws_instance" "admin" {
     #!/bin/bash
     set -e
     hostnamectl set-hostname admin
+    
+    sudo dnf install -y git
   EOF
 
   tags = {
