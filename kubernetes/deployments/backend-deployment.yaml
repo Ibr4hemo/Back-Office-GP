@@ -17,7 +17,8 @@ spec:
         kubernetes.io/hostname: k8s-worker
       containers:
         - name: backend
-          image: ahmedelwakeel8/traffic-backend:1.3
+          # CI/CD replaces this tag with the exact commit on every deploy.
+          image: ghcr.io/ibr4hemo/back-office-gp/backend:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 1122
@@ -27,3 +28,7 @@ spec:
                 secretKeyRef:
                   name: postgres-secret
                   key: DATABASE_URL
+          # SECRET_KEY, SYS_MAIL, SYS_MAIL_PWD (created by the CI/CD pipeline).
+          envFrom:
+            - secretRef:
+                name: backend-secret
