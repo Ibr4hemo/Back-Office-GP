@@ -1,6 +1,6 @@
 resource "aws_security_group" "k8s_sg" {
-  name        = "traffic-k8s-ec2-sg"
-  vpc_id      = aws_vpc.Traffic-managment-system.id
+  name          = "traffic-k8s-ec2-sg"
+  vpc_id        = aws_vpc.Traffic-managment-system.id
 
   ingress {
     description = "Frontend NodePort 30080"
@@ -11,11 +11,35 @@ resource "aws_security_group" "k8s_sg" {
   }
   
   ingress {
-    description = "Monitoring NodePort 30080"
+    description = "Monitoring NodePort 30300"
     from_port   = 30300
     to_port     = 30300
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
+  }
+
+ingress {
+    description = "Flannel VXLAN pod-to-pod traffic"
+    from_port   = 8472
+    to_port     = 8472
+    protocol    = "udp"
+    self        = true
+  }
+
+  ingress {
+    description = "K3s API server and supervisor"
+    from_port   = 6443
+    to_port     = 6443
+    protocol    = "tcp"
+    self        = true
+  }
+
+  ingress {
+    description = "K3s Kubelet communication"
+    from_port   = 10250
+    to_port     = 10250
+    protocol    = "tcp"
+    self        = true
   }
 
   ingress {
@@ -61,19 +85,19 @@ resource "random_password" "k8s_token" {
 }
 
 resource "aws_instance" "k8s_master" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Private-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
+  ami                    = "ami-05b026c6eac63e77b"
+  instance_type          = "t3.small"
+  subnet_id              = aws_subnet.Private-Subnet.id
+  key_name               = aws_key_pair.k8s_key.key_name
   vpc_security_group_ids = [aws_security_group.k8s_sg.id]
-  depends_on = [aws_instance.nat_instance]
+  depends_on             = [aws_instance.nat_instance]
 
   root_block_device {
     volume_size = 15
     volume_type = "gp3"
   }
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname k8s-master
@@ -87,13 +111,15 @@ user_data = <<-EOF
       --write-kubeconfig-mode 644 \
       --node-name k8s-master
 
-    # Allow ubuntu user to run kubectl without sudo
-    mkdir -p /home/ubuntu/.kube
-    cp /etc/rancher/k3s/k3s.yaml /home/ubuntu/.kube/config
-    chown -R ubuntu:ubuntu /home/ubuntu/.kube
+    # Allow ec2-user to run kubectl without sudo
+    mkdir -p /home/ec2-user/.kube
+    cp /etc/rancher/k3s/k3s.yaml /home/ec2-user/.kube/config
+    chown -R ec2-user:ec2-user /home/ec2-user/.kube
 
-    kubectl taint nodes k3s-master CriticalAddonsOnly=true:NoSchedule
-    curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+    kubectl taint nodes k8s-master CriticalAddonsOnly=true:NoSchedule
+    # Install helm
+    sudo dnf install -y git 
+    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-4 | bash
   EOF
 
   tags = {
@@ -102,20 +128,20 @@ user_data = <<-EOF
 }
 
 resource "aws_instance" "k8s_worker" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Public-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
-  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
+  ami                         = "ami-05b026c6eac63e77b"
+  instance_type               = "t3.small"
+  subnet_id                   = aws_subnet.Public-Subnet.id
+  key_name                    = aws_key_pair.k8s_key.key_name
+  vpc_security_group_ids      = [aws_security_group.k8s_sg.id]
   associate_public_ip_address = true
-  depends_on = [aws_instance.k8s_master]
+  depends_on                  = [aws_instance.k8s_master]
 
   root_block_device {
     volume_size = 15
     volume_type = "gp3"
   }
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname k8s-worker
@@ -141,17 +167,19 @@ user_data = <<-EOF
 }
 
 resource "aws_instance" "admin" {
-  ami           = "ami-05253e540604dbbae"
-  instance_type = "t3.small"
-  subnet_id = aws_subnet.Public-Subnet.id
-  key_name = aws_key_pair.k8s_key.key_name
-  vpc_security_group_ids = [aws_security_group.k8s_sg.id]
+  ami                         = "ami-05b026c6eac63e77b"
+  instance_type               = "t3.small"
+  subnet_id                   = aws_subnet.Public-Subnet.id
+  key_name                    = aws_key_pair.k8s_key.key_name
+  vpc_security_group_ids      = [aws_security_group.k8s_sg.id]
   associate_public_ip_address = true
 
-user_data = <<-EOF
+  user_data = <<-EOF
     #!/bin/bash
     set -e
     hostnamectl set-hostname admin
+    
+    sudo dnf install -y git
   EOF
 
   tags = {
