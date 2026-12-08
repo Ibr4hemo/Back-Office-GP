@@ -1,21 +1,32 @@
-name: CI
+name: CI/CD
 
+# CI  = check every change (pull requests and main).
+# CD  = after CI passes on main, deploy the new images to the k3s cluster.
 on:
   pull_request:
     branches: [ "main" ]
   push:
     branches: [ "main" ]
-  workflow_dispatch:
+  workflow_dispatch: # "Run workflow" button in the Actions tab (re-deploys main)
 
 permissions:
   contents: read
 
-# Cancel an older run on the same branch/PR when a new commit is pushed.
+# Cancel an older run when a PR gets a new commit. Runs on main are never
+# cancelled, so a deploy is never stopped half-way.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Where images are stored: GitHub Container Registry, ghcr.io/<owner>/<repo> in lowercase.
+  IMAGE_PREFIX: ghcr.io/ibr4hemo/back-office-gp
+  # Kubernetes namespace the app runs in (kubernetes/namespace/project.yaml).
+  K8S_NAMESPACE: devops-project
 
 jobs:
+  # ───────────────────────────────── CI ─────────────────────────────────
+
   terraform:
     name: Terraform
     runs-on: ubuntu-latest
@@ -81,10 +92,10 @@ jobs:
   backend:
     name: Backend (Python)
     runs-on: ubuntu-latest
-    # Throwaway Postgres just for this job, same version as database/Dockerfile.
+    # Throwaway Postgres just for this job, same version the cluster runs.
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18
         env:
           POSTGRES_USER: traffic
           POSTGRES_PASSWORD: traffic
@@ -144,7 +155,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [ backend, frontend, database, monitoring ]
+        service: [ backend, frontend, monitoring ]
     steps:
       - uses: actions/checkout@v7
 
@@ -168,7 +179,7 @@ jobs:
         if: steps.check.outputs.build == 'true'
 
       - name: Log in to GitHub Container Registry
-        if: steps.check.outputs.build == 'true' && github.event_name == 'push'
+        if: steps.check.outputs.build == 'true' && github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -180,25 +191,25 @@ jobs:
         if: steps.check.outputs.build == 'true'
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}/${{ matrix.service }}
+          images: ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
           tags: |
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
 
-      # PRs only build the image (to prove it builds); pushes to main also publish it.
+      # PRs only build the image (to prove it builds); main also publishes it.
       - name: Build and push
         if: steps.check.outputs.build == 'true'
         uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.service }}
           file: ${{ steps.check.outputs.file }}
-          push: ${{ github.event_name == 'push' }}
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
-  # Single status check that branch protection requires. Add new jobs to `needs`.
+  # Single status check that branch protection requires. Add new CI jobs to `needs`.
   ci-passed:
     name: CI passed
     if: always()
@@ -212,3 +223,211 @@ jobs:
           exit 1
 
       - run: echo "All CI jobs passed."
+
+  # ───────────────────────────────── CD ─────────────────────────────────
+  #
+  # Path from GitHub to the cluster:
+  #   GitHub runner --SSH--> admin EC2 (public IP) --SSH--> k3s master (private IP) --> kubectl
+  # The master is in a private subnet, so the admin box is used as a "jump host".
+
+  deploy:
+    name: Deploy to k3s
+    needs: [ ci-passed ]
+    # Only from main, never from pull requests.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The "production" environment holds the deploy secrets/variables and can
+    # require a manual approval (Settings -> Environments -> production).
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    # Never run two deploys at the same time.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash # also stops a step if any command in a `a | b` pipe fails
+    env:
+      ADMIN_HOST: ${{ vars.ADMIN_HOST }}
+      MASTER_HOST: ${{ vars.MASTER_HOST }}
+      SSH_USER: ${{ vars.SSH_USER }}
+      POSTGRES_DB: ${{ vars.POSTGRES_DB }}
+      POSTGRES_USER: ${{ vars.POSTGRES_USER }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Fail early with a clear message if a setting is missing.
+      - name: Check deploy settings
+        env:
+          HAS_SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY != '' }}
+          HAS_POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD != '' }}
+          HAS_SECRET_KEY: ${{ secrets.SECRET_KEY != '' }}
+        run: |
+          missing=0
+          for v in ADMIN_HOST MASTER_HOST SSH_USER POSTGRES_DB POSTGRES_USER; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Variable $v is not set (Settings -> Environments -> production -> Environment variables)."
+              missing=1
+            fi
+          done
+          for s in SSH_PRIVATE_KEY POSTGRES_PASSWORD SECRET_KEY; do
+            flag="HAS_$s"
+            if [ "${!flag}" != "true" ]; then
+              echo "::error::Secret $s is not set (Settings -> Environments -> production -> Environment secrets)."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Work out image tags for this commit
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"   # same tag the docker job pushed
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "BACKEND_IMAGE=$IMAGE_PREFIX/backend:$TAG" >> "$GITHUB_ENV"
+          echo "FRONTEND_IMAGE=$IMAGE_PREFIX/frontend:$TAG" >> "$GITHUB_ENV"
+
+      # Writes the SSH key and an SSH config with two hosts: "admin" and
+      # "master" (reached through admin). Then creates a `kube` command that
+      # runs kubectl on the master, so later steps can just call `kube ...`.
+      - name: Set up SSH access to the cluster
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          # With SSH_KNOWN_HOSTS set, only the real servers are trusted.
+          # Without it, the servers' identity is accepted on first contact.
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            HOST_CHECK=yes
+          else
+            echo "::warning::SSH_KNOWN_HOSTS is not set, so server identity is not verified."
+            HOST_CHECK=accept-new
+          fi
+
+          cat > ~/.ssh/config <<EOF
+          Host admin
+            HostName $ADMIN_HOST
+            User $SSH_USER
+          Host master
+            HostName $MASTER_HOST
+            User $SSH_USER
+            ProxyJump admin
+          Host *
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking $HOST_CHECK
+            ServerAliveInterval 30
+            ConnectTimeout 15
+          EOF
+          chmod 600 ~/.ssh/config
+
+          mkdir -p ~/bin
+          printf '#!/usr/bin/env bash\nexec ssh master /usr/local/bin/kubectl "$@"\n' > ~/bin/kube
+          chmod +x ~/bin/kube
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+          echo "Testing the connection:"
+          ~/bin/kube get nodes -o wide
+
+      - name: Apply namespaces
+        run: |
+          cat kubernetes/namespace/project.yaml <(echo ---) kubernetes/namespace/monitoring.yaml \
+            | kube apply -f -
+
+      # Kubernetes Secrets are built here from GitHub secrets, so no password
+      # ever needs to be written in the repo. kubernetes/secrets/ is NOT applied.
+      - name: Create or update Kubernetes secrets
+        env:
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          SYS_MAIL: ${{ secrets.SYS_MAIL }}
+          SYS_MAIL_PWD: ${{ secrets.SYS_MAIL_PWD }}
+        run: |
+          kubectl create secret generic postgres-secret -n "$K8S_NAMESPACE" \
+            --from-literal=POSTGRES_DB="$POSTGRES_DB" \
+            --from-literal=POSTGRES_USER="$POSTGRES_USER" \
+            --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            --from-literal=DATABASE_URL="postgresql://$POSTGRES_USER:$POSTGRES_PASSWORD@postgres-service:5432/$POSTGRES_DB" \
+            --dry-run=client -o yaml | kube apply -f -
+
+          kubectl create secret generic backend-secret -n "$K8S_NAMESPACE" \
+            --from-literal=SECRET_KEY="$SECRET_KEY" \
+            --from-literal=SYS_MAIL="$SYS_MAIL" \
+            --from-literal=SYS_MAIL_PWD="$SYS_MAIL_PWD" \
+            --dry-run=client -o yaml | kube apply -f -
+
+      - name: Deploy the database
+        run: |
+          cat kubernetes/storage/postgres-pvc.yaml <(echo ---) \
+              kubernetes/services/postgres-service.yaml <(echo ---) \
+              kubernetes/deployments/postgres-deployment.yaml \
+            | kube apply -f -
+          kube rollout status deployment/postgres -n "$K8S_NAMESPACE" --timeout=300s
+
+      # Point the app manifests at the images CI just built. Each of these
+      # files has exactly one `image:` line, which gets replaced.
+      - name: Render manifests with the new images
+        run: |
+          mkdir -p rendered
+          set_image() {  # set_image <file> <image> <output>
+            sed -E "s#^([[:space:]]*image:[[:space:]]*).*#\1$2#" "$1" > "$3"
+            grep -q "image: $2" "$3" || { echo "::error::Could not set the image in $1"; exit 1; }
+          }
+          set_image kubernetes/deployments/deployment-backend-migration-job.yaml "$BACKEND_IMAGE" rendered/migrations.yaml
+          set_image kubernetes/deployments/backend-deployment.yaml               "$BACKEND_IMAGE" rendered/backend.yaml
+          set_image kubernetes/deployments/frontend-deployment.yaml              "$FRONTEND_IMAGE" rendered/frontend.yaml
+          grep -H "image:" rendered/*.yaml
+
+      # A Job can't be changed once created, so the old one is deleted first.
+      - name: Run database migrations
+        run: |
+          kube delete job backend-migrations -n "$K8S_NAMESPACE" --ignore-not-found
+          kube apply -f - < rendered/migrations.yaml
+          if ! kube wait --for=condition=complete job/backend-migrations -n "$K8S_NAMESPACE" --timeout=300s; then
+            echo "::error::Migrations did not finish. Job logs:"
+            kube logs job/backend-migrations -n "$K8S_NAMESPACE" --tail=100 || true
+            exit 1
+          fi
+
+      - name: Deploy backend and frontend
+        run: |
+          cat kubernetes/services/backend-service.yaml <(echo ---) \
+              kubernetes/services/frontend-service.yaml <(echo ---) \
+              rendered/backend.yaml <(echo ---) \
+              rendered/frontend.yaml \
+            | kube apply -f -
+          kube rollout status deployment/backend  -n "$K8S_NAMESPACE" --timeout=300s
+          kube rollout status deployment/frontend -n "$K8S_NAMESPACE" --timeout=300s
+
+      - name: Deployment summary
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          {
+            echo "### Deployed \`$TAG\`"
+            echo "- backend: \`$BACKEND_IMAGE\`"
+            echo "- frontend: \`$FRONTEND_IMAGE\`"
+            if [ -n "$APP_URL" ]; then echo "- app: $APP_URL"; fi
+            echo
+            echo '```'
+            kube get pods -n "$K8S_NAMESPACE" -o wide
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Only runs when something above failed: prints what Kubernetes sees.
+      - name: Show cluster state for debugging
+        if: failure()
+        run: |
+          command -v kube >/dev/null || exit 0
+          kube get pods -n "$K8S_NAMESPACE" -o wide || true
+          kube get events -n "$K8S_NAMESPACE" --sort-by=.lastTimestamp || true
+          for app in backend frontend postgres; do
+            echo "--- logs: $app"
+            kube logs -n "$K8S_NAMESPACE" -l app=$app --tail=50 --all-containers || true
+          done
