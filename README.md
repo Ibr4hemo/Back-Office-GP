@@ -24,7 +24,7 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 - Terraform scripts for AWS infrastructure
 - Git repository for code and deployment scripts
 
-### Team
+## Team
 
 | Name | Role | GitHub |
 |:------:|:------:|:--------:|
@@ -34,7 +34,7 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 | Ahmed ELwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
 | Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
 
-### Project Overview
+## Project Overview
 
 This project delivers a fully automated DevOps and cloud-native pipeline for an Intelligent Traffic Management Dashboard that helps cities monitor traffic congestion, track peak hours, and respond to live traffic alerts. The team owns the entire engineering layer beneath the application — cloud infrastructure provisioning, containerization, CI/CD automation, Kubernetes orchestration, and observability — demonstrating end-to-end modern DevOps practices.
 
@@ -47,7 +47,7 @@ The system is built as a multi-service architecture designed for real-time telem
 Everything lives in this monorepo: application source code, Dockerfiles, Terraform AWS infrastructure modules, Kubernetes manifests (targeting k3s), monitoring configurations, and GitHub Actions CI/CD workflows.
 ![infographic](docs/infographic.jpg)
 
-### Tech Stack
+## Tech Stack
 
 - **Version control**: Git, GitHub
 - **CI/CD**: GitHub Actions
@@ -56,7 +56,7 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 - **Cloud**: AWS
 - **Monitoring**: Prometheus, Grafana
 
-### Repository Structure
+## Repository Structure
 
 ```bash
 .
@@ -85,7 +85,7 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
         └── CI.yaml
 ```
 
-### CI/CD
+## CI/CD
 
 CI runs on GitHub Actions ([`.github/workflows/CI.yaml`](.github/workflows/CI.yaml)) for every pull request to `main` and every push to `main`.
 
@@ -101,11 +101,11 @@ Before pushing Terraform changes, run `terraform fmt -recursive` inside `terrafo
 
 CD (deploying new images to the k3s cluster) will be added once the services and Kubernetes manifests exist.
 
-### Getting Started
+## Getting Started
 
 _Setup instructions will be added once we have something to run._
 
-### Roadmap
+## Roadmap
 
 - [x] Decide on the project idea
 - [x] Define architecture
@@ -115,7 +115,7 @@ _Setup instructions will be added once we have something to run._
 - [ ] Add monitoring
 - [ ] Final documentation and presentation
 
-### Contributing
+## Contributing
 
 - Create a branch per task: `feature/<short-name>`
 - Open a pull request; at least one teammate reviews before merging
