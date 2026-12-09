@@ -15,14 +15,13 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 
 ## Deliverables:
 
-- Traffic data collection service (CSV or simulated sensor inputs, Dockerized)
-- Web dashboard showing congestion, peak times, and alerts
-- CI/CD pipeline for service updates (GitHub Actions)
-- Docker containers for services
-- Kubernetes deployment for scalability
-- Prometheus dashboards using grafana and alerts for system metrics
-- Terraform scripts for AWS infrastructure
-- Git repository for code and deployment scripts
+- **Traffic Data Collection Service:** Dockerized service ingesting CSV logs or simulated IoT sensor streams
+- **Traffic Monitoring Web Dashboard:** Real-time UI displaying congestion metrics, peak traffic windows, and active alerts
+- **Automated CI/CD Pipeline:** GitHub Actions workflows for linting, schema validation, integration testing, and container image publishing
+- **Containerized Microservices:** Production-ready Docker images for backend, frontend, database, and monitoring components
+- **Kubernetes Orchestration:** Scalable k3s cluster deployments, services, and isolated namespaces
+- **Observability & Alerting:** Prometheus metric scraping and Grafana dashboards for cluster and application health
+- **Infrastructure as Code (IaC):** Terraform modules provisioning AWS networking and compute resources (with optional Ansible configuration)
 
 ## Team
 
