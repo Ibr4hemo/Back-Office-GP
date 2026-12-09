@@ -21,7 +21,7 @@ Develop a traffic monitoring system that collects simulated traffic data from Io
 - **Containerized Microservices:** Production-ready Docker images for backend, frontend, database, and monitoring components
 - **Kubernetes Orchestration:** Scalable k3s cluster deployments, services, and isolated namespaces
 - **Observability & Alerting:** Prometheus metric scraping and Grafana dashboards for cluster and application health
-- **Infrastructure as Code (IaC):** Terraform modules provisioning AWS networking and compute resources (with optional Ansible configuration)
+- **Infrastructure as Code (IaC):** Terraform modules provisioning AWS networking and compute resources
 
 ## Team
 
@@ -50,12 +50,13 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 
 ## Tech Stack
 
-- **Version control:** Git, GitHub
-- **CI/CD:**: GitHub Actions
-- **Containers:**: Docker, Kubernetes
-- **IaC and configuration:**: Terraform
-- **Cloud:**: AWS
-- **Monitoring:**: Prometheus, Grafana
+| Category | Technologies |
+| :--- | :--- |
+| **Application & Data** | Python, PostgreSQL 16 |
+| **Containers & Orchestration** | Docker, Kubernetes (k3s), GitHub Container Registry (GHCR) |
+| **Infrastructure & Config** | AWS, Terraform |
+| **CI/CD & Version Control** | Git, GitHub Actions |
+| **Monitoring & Observability** | Prometheus, Grafana |
 
 ## Repository Structure
 
