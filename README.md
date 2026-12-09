@@ -45,6 +45,8 @@ The system is built as a multi-service architecture designed for real-time telem
 - **Database**: PostgreSQL 16 for persistent storage of traffic events and telemetry metrics
 
 Everything lives in this monorepo: application source code, Dockerfiles, Terraform AWS infrastructure modules, Kubernetes manifests (targeting k3s), monitoring configurations, and GitHub Actions CI/CD workflows.
+
+## Infographic
 ![infographic](docs/infographic.jpg)
 
 ## Tech Stack
