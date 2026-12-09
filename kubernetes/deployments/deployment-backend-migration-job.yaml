@@ -9,7 +9,8 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: migrations
-          image: ahmedelwakeel8/traffic-backend:1.3
+          # CI/CD replaces this tag with the exact commit on every deploy.
+          image: ghcr.io/ibr4hemo/back-office-gp/backend:latest
           command: ["alembic", "upgrade", "head"]
           env:
             - name: DATABASE_URL
