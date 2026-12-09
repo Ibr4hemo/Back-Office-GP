@@ -5,35 +5,9 @@
 * **Instructor:** Eng. Mohamed Rahim
 * **Group:** GIZ5_SWD1_S1
 
-## Problem Addressed
-
-Cities struggle to monitor traffic congestion and provide insights for traffic control.
-
-## Description
-
-Develop a traffic monitoring system that collects simulated traffic data from IoT sensors or CSV logs and displays it in real-time dashboards. Automate deployment, scaling, and monitoring with DevOps tools. Students focus on data collection, automation, CI/CD, containerization, and monitoring, without AI prediction.
-
-## Deliverables
-
-- **Traffic Data Collection Service:** Dockerized service ingesting CSV logs or simulated IoT sensor streams
-- **Traffic Monitoring Web Dashboard:** Real-time UI displaying congestion metrics, peak traffic windows, and active alerts
-- **Automated CI/CD Pipeline:** GitHub Actions workflows for linting, schema validation, integration testing, and container image publishing
-- **Containerized Microservices:** Production-ready Docker images for backend, frontend, database, and monitoring components
-- **Kubernetes Orchestration:** Scalable k3s cluster deployments, services, and isolated namespaces
-- **Observability & Alerting:** Prometheus metric scraping and Grafana dashboards for cluster and application health
-- **Infrastructure as Code (IaC):** Terraform modules provisioning AWS networking and compute resources
-
-## Team
-
-| Name | Role | GitHub |
-|:------:|:------:|:--------:|
-| Ibrahim Ahmed | CI/CD pipelins | [@ibr4hemo](https://github.com/Ibr4hemo) |
-| youssef elageal | Monitoring | [@youssefos4ma](https://github.com/youssefos4ma) |
-| Ahmed Bahaa Mazen | AWS and Terraform | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
-| Ahmed ELwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
-| Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
-
 ## Project Overview
+
+Since cities sometimes struggle to monitor traffic congestion and provide insights for traffic control.
 
 This project delivers a fully automated DevOps and cloud-native pipeline for an Intelligent Traffic Management Dashboard that helps cities monitor traffic congestion, track peak hours, and respond to live traffic alerts. The team owns the entire engineering layer beneath the application — cloud infrastructure provisioning, containerization, CI/CD automation, Kubernetes orchestration, and observability — demonstrating end-to-end modern DevOps practices.
 
@@ -47,6 +21,26 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 
 ## Infographic
 ![infographic](docs/infographic.jpg)
+
+## Team
+
+| Name | Role | GitHub |
+|:------:|:------:|:--------:|
+| Ibrahim Ahmed | CI/CD pipelins | [@ibr4hemo](https://github.com/Ibr4hemo) |
+| youssef elageal | Monitoring | [@youssefos4ma](https://github.com/youssefos4ma) |
+| Ahmed Bahaa Mazen | AWS and Terraform | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
+| Ahmed ELwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
+| Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
+
+## Deliverables
+
+- **Traffic Data Collection Service:** Dockerized service ingesting CSV logs or simulated IoT sensor streams
+- **Traffic Monitoring Web Dashboard:** Real-time UI displaying congestion metrics, peak traffic windows, and active alerts
+- **Automated CI/CD Pipeline:** GitHub Actions workflows for linting, schema validation, integration testing, and container image publishing
+- **Containerized Microservices:** Production-ready Docker images for backend, frontend, database, and monitoring components
+- **Kubernetes Orchestration:** Scalable k3s cluster deployments, services, and isolated namespaces
+- **Observability & Alerting:** Prometheus metric scraping and Grafana dashboards for cluster and application health
+- **Infrastructure as Code (IaC):** Terraform modules provisioning AWS networking and compute resources
 
 ## Tech Stack
 
