@@ -99,20 +99,6 @@ Before pushing Terraform changes, run `terraform fmt -recursive` inside `terrafo
 
 CD (deploying new images to the k3s cluster) will be added once the services and Kubernetes manifests exist.
 
-## Getting Started
-
-_Setup instructions will be added once we have something to run._
-
-## Roadmap
-
-- [x] Decide on the project idea
-- [x] Define architecture
-- [x] Set up repo workflow (branches, PR rules)
-- [ ] Build CI/CD pipeline
-- [ ] Containerize and deploy
-- [ ] Add monitoring
-- [ ] Final documentation and presentation
-
 ## Contributing
 
 - Create a branch per task: `feature/<short-name>`
