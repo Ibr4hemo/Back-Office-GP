@@ -76,6 +76,8 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 │   ├── main.tf
 │   ├── vm.tf
 │   └── vpc.tf
+├── docs
+│   └── infographic.jpg
 └── .github
     └── workflows
         └── CI.yaml
