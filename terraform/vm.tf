@@ -166,6 +166,15 @@ resource "aws_instance" "k8s_worker" {
   }
 }
 
+resource "aws_eip" "worker_eip" {
+  instance = aws_instance.k8s_worker.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "worker-eip"
+  }
+}
+
 resource "aws_instance" "admin" {
   ami                         = "ami-05b026c6eac63e77b"
   instance_type               = "t3.small"
@@ -184,5 +193,14 @@ resource "aws_instance" "admin" {
 
   tags = {
     Name = "admin"
+  }
+}
+
+resource "aws_eip" "admin_eip" {
+  instance = aws_instance.admin.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "admin-eip"
   }
 }
