@@ -2,18 +2,18 @@
 [![CI](https://github.com/Ibr4hemo/Back-Office-GP/actions/workflows/CI.yaml/badge.svg)](https://github.com/Ibr4hemo/Back-Office-GP/actions/workflows/CI.yaml)
 > Project for Digital Egypt Pioneers Initiative (DEPI)
 
-* **Instructor**: Eng. Mohamed Rahim
-* **Group**: GIZ5_SWD1_S1
+* **Instructor:** Eng. Mohamed Rahim
+* **Group:** GIZ5_SWD1_S1
 
-## Problem Addressed:
+## Problem Addressed
 
 Cities struggle to monitor traffic congestion and provide insights for traffic control.
 
-## Description:
+## Description
 
 Develop a traffic monitoring system that collects simulated traffic data from IoT sensors or CSV logs and displays it in real-time dashboards. Automate deployment, scaling, and monitoring with DevOps tools. Students focus on data collection, automation, CI/CD, containerization, and monitoring, without AI prediction.
 
-## Deliverables:
+## Deliverables
 
 - **Traffic Data Collection Service:** Dockerized service ingesting CSV logs or simulated IoT sensor streams
 - **Traffic Monitoring Web Dashboard:** Real-time UI displaying congestion metrics, peak traffic windows, and active alerts
@@ -39,9 +39,9 @@ This project delivers a fully automated DevOps and cloud-native pipeline for an 
 
 The system is built as a multi-service architecture designed for real-time telemetry ingestion and visualization:
 
-- **Backend & Data Collector**: Python REST API and traffic ingestion service (with Alembic migrations) that processes simulated IoT sensor feeds and CSV traffic logs
-- **Frontend**: Interactive web dashboard displaying live congestion levels, peak traffic patterns, and real-time alerts
-- **Database**: PostgreSQL 16 for persistent storage of traffic events and telemetry metrics
+- **Backend:** Python REST API and traffic ingestion service (with Alembic migrations) that processes simulated IoT sensor feeds and CSV traffic logs
+- **Frontend:** Interactive web dashboard displaying live congestion levels, peak traffic patterns, and real-time alerts
+- **Database:** PostgreSQL 16 for persistent storage of traffic events and telemetry metrics
 
 Everything lives in this monorepo: application source code, Dockerfiles, Terraform AWS infrastructure modules, Kubernetes manifests (targeting k3s), monitoring configurations, and GitHub Actions CI/CD workflows.
 
@@ -50,12 +50,12 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 
 ## Tech Stack
 
-- **Version control**: Git, GitHub
-- **CI/CD**: GitHub Actions
-- **Containers**: Docker, Kubernetes
-- **IaC and configuration**: Terraform
-- **Cloud**: AWS
-- **Monitoring**: Prometheus, Grafana
+- **Version control:** Git, GitHub
+- **CI/CD:**: GitHub Actions
+- **Containers:**: Docker, Kubernetes
+- **IaC and configuration:**: Terraform
+- **Cloud:**: AWS
+- **Monitoring:**: Prometheus, Grafana
 
 ## Repository Structure
 
