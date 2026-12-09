@@ -26,10 +26,10 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 
 | Name | Role | GitHub |
 |:------:|:------:|:--------:|
-| Ibrahim Ahmed | CI/CD pipelins | [@ibr4hemo](https://github.com/Ibr4hemo) |
-| youssef elageal | Monitoring | [@youssefos4ma](https://github.com/youssefos4ma) |
-| Ahmed Bahaa Mazen | AWS and Terraform | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
-| Ahmed ELwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
+| Ibrahim Ahmed | CI/CD Pipelines | [@ibr4hemo](https://github.com/Ibr4hemo) |
+| Youssef Elageal | Monitoring | [@youssefos4ma](https://github.com/youssefos4ma) |
+| Ahmed Bahaa | AWS and Terraform | [@Ahmed-Mazen](https://github.com/Ahmed-Mazen) |
+| Ahmed Elwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
 | Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
 
 ## Deliverables
