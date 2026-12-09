@@ -20,6 +20,7 @@ The system is built as a multi-service architecture designed for real-time telem
 Everything lives in this monorepo: application source code, Dockerfiles, Terraform AWS infrastructure modules, Kubernetes manifests (targeting k3s), monitoring configurations, and GitHub Actions CI/CD workflows.
 
 ## Infographic
+
 ![infographic](docs/infographic.jpg)
 
 ## Team
@@ -77,6 +78,8 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 │   ├── vm.tf
 │   └── vpc.tf
 ├── docs
+│   ├── app1.png
+│   ├── app2.png
 │   └── infographic.jpg
 └── .github
     └── workflows
@@ -98,6 +101,12 @@ CI runs on GitHub Actions ([`.github/workflows/CI.yaml`](.github/workflows/CI.ya
 Before pushing Terraform changes, run `terraform fmt -recursive` inside `terraform/` so the format check passes.
 
 CD (deploying new images to the k3s cluster) will be added once the services and Kubernetes manifests exist.
+
+## Screenshots Gallery
+
+### Application
+![app1](docs/app1.png)
+![app2](docs/app2.png)
 
 ## Contributing
 
