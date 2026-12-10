@@ -71,8 +71,6 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 │   ├── secrets/
 │   ├── services/
 │   └── storage/
-├── monitoring
-│   └── dockerfile
 ├── terraform
 │   ├── main.tf
 │   ├── vm.tf
