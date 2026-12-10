@@ -33,14 +33,6 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 | Ahmed Elwakeel | Dockerization of app | [@ahmedelwakeel8](https://github.com/ahmedelwakeel8) |
 | Mohamed Tamer | Kubernetes | [@Mohamed393652](https://github.com/Mohamed393652) |
 
-### Responsibilities
-
-- **App and Dockerfile:** Wakeel
-- **Kubernetes:** Hamza
-- **AWS:** Ahmed
-- **Monitoring:** Youssef
-- **CI/CD Pipelines:** Ibrahim
-
 ## Deliverables
 
 - **Traffic Data Collection Service:** Dockerized service ingesting CSV logs or simulated IoT sensor streams
