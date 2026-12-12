@@ -87,7 +87,7 @@ jobs:
 
       - name: Validate manifests
         run: |
-          "$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas kubernetes/
+          "$RUNNER_TEMP/kubeconform" -strict -summary -ignore-missing-schemas kubernetes/ monitoring/k8s/
 
   backend:
     name: Backend (Python)
@@ -292,6 +292,7 @@ jobs:
       # "master" (reached through admin). Then creates a `kube` command that
       # runs kubectl on the master, so later steps can just call `kube ...`.
       - name: Set up SSH access to the cluster
+        id: ssh
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
@@ -405,6 +406,46 @@ jobs:
           kube rollout status deployment/backend  -n "$K8S_NAMESPACE" --timeout=300s
           kube rollout status deployment/frontend -n "$K8S_NAMESPACE" --timeout=300s
 
+      # Monitoring stack from monitoring/k8s/ (written by the monitoring team):
+      # Prometheus (collects metrics), Grafana (dashboards, NodePort 30300),
+      # node-exporter (server metrics) and kube-state-metrics (Kubernetes metrics).
+      # Runs even if the app rollout above failed, as long as SSH works.
+      - name: Deploy monitoring
+        if: ${{ !cancelled() && steps.ssh.outcome == 'success' }}
+        env:
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: |
+          if [ -z "$GRAFANA_ADMIN_PASSWORD" ]; then
+            echo "::error::Secret GRAFANA_ADMIN_PASSWORD is not set (Settings -> Environments -> production -> Environment secrets). Grafana can't start without it."
+            exit 1
+          fi
+
+          # Grafana reads its admin password from this Secret (see grafana.yaml).
+          kubectl create secret generic grafana-admin -n monitoring \
+            --from-literal=password="$GRAFANA_ADMIN_PASSWORD" \
+            --dry-run=client -o yaml | kube apply -f -
+
+          # One file at a time (the files don't end with a newline, so joining
+          # them with `cat` would break the YAML).
+          : > apply.log
+          for f in prometheus exporters grafana; do
+            kube apply -f - < "monitoring/k8s/$f.yaml" | tee -a apply.log
+          done
+
+          # A running pod doesn't notice a changed ConfigMap, so restart the
+          # pods whose config just changed.
+          if grep -q "configmap/prometheus-config configured" apply.log; then
+            kube rollout restart deployment/prometheus -n monitoring
+          fi
+          if grep -q "configmap/grafana-datasources configured" apply.log; then
+            kube rollout restart deployment/grafana -n monitoring
+          fi
+
+          for d in prometheus grafana kube-state-metrics; do
+            kube rollout status "deployment/$d" -n monitoring --timeout=300s
+          done
+          kube rollout status daemonset/node-exporter -n monitoring --timeout=300s
+
       - name: Deployment summary
         env:
           APP_URL: ${{ vars.APP_URL }}
@@ -413,10 +454,14 @@ jobs:
             echo "### Deployed \`$TAG\`"
             echo "- backend: \`$BACKEND_IMAGE\`"
             echo "- frontend: \`$FRONTEND_IMAGE\`"
-            if [ -n "$APP_URL" ]; then echo "- app: $APP_URL"; fi
+            if [ -n "$APP_URL" ]; then
+              echo "- app: $APP_URL"
+              echo "- Grafana: ${APP_URL%:*}:30300"   # same server, port 30300
+            fi
             echo
             echo '```'
             kube get pods -n "$K8S_NAMESPACE" -o wide
+            kube get pods -n monitoring -o wide
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -431,3 +476,6 @@ jobs:
             echo "--- logs: $app"
             kube logs -n "$K8S_NAMESPACE" -l app=$app --tail=50 --all-containers || true
           done
+          echo "--- monitoring"
+          kube get pods -n monitoring -o wide || true
+          kube get events -n monitoring --sort-by=.lastTimestamp | tail -30 || true

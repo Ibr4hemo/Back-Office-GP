@@ -97,13 +97,13 @@ The whole pipeline is one GitHub Actions workflow: [`.github/workflows/CI.yaml`]
 | Job | What it does |
 |:----|:-------------|
 | Terraform | `terraform fmt -check` (warning only for now), `terraform validate`, `tflint` |
-| Kubernetes manifests | `kubeconform` schema validation of `kubernetes/` |
+| Kubernetes manifests | `kubeconform` schema validation of `kubernetes/` and `monitoring/k8s/` |
 | Backend (Python) | Installs `requirements.txt`, lints with `ruff` (syntax errors and undefined names), runs the Alembic migrations against a throwaway Postgres 18, then starts the app and checks that `/api/events` answers |
 | Docker (backend / frontend / monitoring) | Builds each image. On `main` it also pushes to GHCR as `ghcr.io/ibr4hemo/back-office-gp/<service>:sha-<commit>` and `:latest`. A service is skipped until its `Dockerfile` has a `FROM` line. |
 | CI passed | Summary check that fails if any job above failed. Branch protection on `main` requires it. |
-| Deploy to k3s | `main` only, runs in the `production` environment. SSHes through the admin EC2 (jump host) to the k3s master, creates the Kubernetes Secrets from GitHub secrets, deploys Postgres, runs the `backend-migrations` Job, then rolls out the backend and frontend with the new `sha-<commit>` image tag. |
+| Deploy to k3s | `main` only, runs in the `production` environment. SSHes through the admin EC2 (jump host) to the k3s master, creates the Kubernetes Secrets from GitHub secrets, deploys Postgres, runs the `backend-migrations` Job, then rolls out the backend and frontend with the new `sha-<commit>` image tag. Finally applies the monitoring stack in `monitoring/k8s/` (Prometheus, Grafana, node-exporter, kube-state-metrics) to the `monitoring` namespace. |
 
-After a successful deploy the app is served on the worker node at `http://<worker Elastic IP>:30080`, and the link is shown on the run page.
+After a successful deploy the app is served on the worker node at `http://<worker Elastic IP>:30080`, and the link is shown on the run page. Grafana is on the same IP at port `30300` (user `admin`).
 
 ### Deploy settings
 
@@ -116,13 +116,14 @@ Stored in Settings → Secrets and variables → Actions (repository level or th
 | `POSTGRES_PASSWORD` | Secret | Database password |
 | `SECRET_KEY` | Secret | Flask secret key |
 | `SYS_MAIL`, `SYS_MAIL_PWD` | Secret (optional) | Gmail address and App Password for email alerts |
+| `GRAFANA_ADMIN_PASSWORD` | Secret | Grafana `admin` password; the monitoring step fails without it |
 | `ADMIN_HOST` | Variable | Public (Elastic) IP of the admin EC2 |
 | `MASTER_HOST` | Variable | Private IP of the k3s master |
 | `SSH_USER` | Variable | `ec2-user` (Amazon Linux) |
 | `POSTGRES_DB`, `POSTGRES_USER` | Variable | `traffic_db`, `traffic_user` |
 | `APP_URL` | Variable (optional) | `http://<worker Elastic IP>:30080`, shown as a link on each deploy |
 
-Passwords are never stored in the repo: the pipeline creates `postgres-secret` and `backend-secret` in the cluster on every deploy. If a server is rebuilt, update `ADMIN_HOST` / `MASTER_HOST` / `SSH_KNOWN_HOSTS`.
+Passwords are never stored in the repo: the pipeline creates `postgres-secret`, `backend-secret` and `grafana-admin` in the cluster on every deploy. If a server is rebuilt, update `ADMIN_HOST` / `MASTER_HOST` / `SSH_KNOWN_HOSTS`.
 
 Before pushing Terraform changes, run `terraform fmt -recursive` inside `terraform/` so the format check passes.
 
