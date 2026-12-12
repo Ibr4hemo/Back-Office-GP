@@ -53,6 +53,9 @@ Everything lives in this monorepo: application source code, Dockerfiles, Terrafo
 | **CI/CD & Version Control** | Git, GitHub Actions |
 | **Monitoring & Observability** | Prometheus, Grafana |
 
+## Architecture
+![architecture](docs/architecture.png)
+
 ## Repository Structure
 
 ```bash
