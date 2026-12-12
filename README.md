@@ -98,7 +98,7 @@ The whole pipeline is one GitHub Actions workflow: [`.github/workflows/CI.yaml`]
 |:----|:-------------|
 | Terraform | `terraform fmt -check` (warning only for now), `terraform validate`, `tflint` |
 | Kubernetes manifests | `kubeconform` schema validation of `kubernetes/` and `monitoring/k8s/` |
-| Backend (Python) | Installs `requirements.txt`, lints with `ruff` (syntax errors and undefined names), runs the Alembic migrations against a throwaway Postgres 18, then starts the app and checks that `/api/events` answers |
+| Backend (Python) | Installs `requirements.txt`, lints with `ruff` (syntax errors and undefined names), runs the Alembic migrations against a throwaway PostgreSQL 16, then starts the app and checks that `/api/events` answers |
 | Docker (backend / frontend / monitoring) | Builds each image. On `main` it also pushes to GHCR as `ghcr.io/ibr4hemo/back-office-gp/<service>:sha-<commit>` and `:latest`. A service is skipped until its `Dockerfile` has a `FROM` line. |
 | CI passed | Summary check that fails if any job above failed. Branch protection on `main` requires it. |
 | Deploy to k3s | `main` only, runs in the `production` environment. SSHes through the admin EC2 (jump host) to the k3s master, creates the Kubernetes Secrets from GitHub secrets, deploys Postgres, runs the `backend-migrations` Job, then rolls out the backend and frontend with the new `sha-<commit>` image tag. Finally applies the monitoring stack in `monitoring/k8s/` (Prometheus, Grafana, node-exporter, kube-state-metrics) to the `monitoring` namespace. |
